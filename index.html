@@ -713,7 +713,10 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
 .preset .pt>span{display:block;font-size:14px;color:var(--mute);line-height:var(--lh-title);margin-top:2px}
 .preset .pi img{width:100%;height:100%;object-fit:contain;border-radius:8px;background:#fff}
 .preset .pt{min-width:0}
-.kbq{margin-top:14px}
+.kbq{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.kbq .row{margin:0}
+.kbq .hint{margin:0}
+.kbq[hidden],.kbq .row[hidden],.kbq .hint[hidden]{display:none}
 .adv{display:block;width:100%;text-align:left;background:none;border:0;border-top:2px solid var(--line);padding:16px 20px;font:inherit;font-size:14px;font-weight:700;color:var(--ink-2);letter-spacing:var(--ls-title);cursor:pointer}
 .adv:hover{background:var(--bg,#f7f8fa)}
 .adv .tg{float:right;color:var(--accent);font-weight:700;white-space:nowrap}
@@ -844,7 +847,10 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
 /* 壓縮 PDF */
 .pdfbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 16px}
 .pdfbar .unit{white-space:nowrap}
-.pdfbar .seg{flex:0 1 280px}
+.pdfbar .seg{flex:0 1 360px}
+.pdfpct{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.pdfpct[hidden]{display:none}
+.pdfpct input{width:80px}
 .pdfbar .sp{flex:1}
 .pdfbar[hidden]{display:none}
 .pdflist{display:flex;flex-direction:column;gap:8px}
@@ -1002,7 +1008,12 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
           <button class="preset" data-preset="png2jpg"><span class="pi"><i class="ico" data-ic="convert"></i></span><span class="pt"><b>PNG 轉 JPG</b><span>尺寸不變&nbsp;· 透明處填白&nbsp;· 高畫質</span></span></button>
           <button class="preset" data-preset="shrink"><span class="pi"><i class="ico" data-ic="shrink"></i></span><span class="pt"><b>大圖縮小</b><span>長邊&nbsp;1600&nbsp;· 比例不變&nbsp;· 壓到上限內</span></span></button>
         </div>
-        <div class="row kbq" id="kbqRow"><span class="unit">每張不超過</span><input type="number" id="kbQuick" min="10" max="20000" step="10" aria-label="每張不超過幾 KB"><span class="unit">KB</span></div>
+        <div class="kbq" id="kbqWrap">
+          <div class="seg" data-k="mode" id="kbqMode"><button data-v="limit" type="button">限制大小</button><button data-v="pct" type="button">縮小幾 %</button></div>
+          <div class="row" id="kbqRow"><span class="unit">每張不超過</span><input type="number" id="kbQuick" min="10" max="20000" step="10" aria-label="每張不超過幾 KB"><span class="unit">KB</span></div>
+          <div class="row" id="pctqRow"><span class="unit">每張縮小</span><input type="number" id="pctQuick" min="5" max="95" step="5" aria-label="每張縮小幾 %"><span class="unit">%</span></div>
+          <p class="hint" id="pctHint">例：縮小&nbsp;30%，1&nbsp;MB&nbsp;會變成約&nbsp;700&nbsp;KB</p>
+        </div>
         <div class="mine closed" id="mine">
           <div class="lbl">我的常用設定</div>
           <div class="presets" id="myList"></div>
@@ -1144,13 +1155,18 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
         <div class="row" id="bgRow"><span class="unit">透明處填色</span><input type="color" id="bg" aria-label="透明處填色"><span class="unit">JPG 不支援透明</span></div>
         <label class="sw mt" id="alphaRow"><input type="checkbox" id="alpha"><span class="sw-ui"></span><span>PNG／WebP 保留透明背景</span></label>
         <div class="lbl">壓縮方式</div>
-        <div class="seg" data-k="mode"><button data-v="limit">指定大小上限</button><button data-v="quality">指定品質</button></div>
+        <div class="seg" data-k="mode"><button data-v="limit">大小上限</button><button data-v="pct">縮小 %</button><button data-v="quality">指定品質</button></div>
         <div id="limitBox">
           <div class="row"><span class="unit">每張不超過</span><input type="number" id="kb" min="10" max="20000" step="10"><span class="unit">KB</span></div>
           <div class="chips" id="kbChips">
             <button class="chip" data-v="200">200KB</button><button class="chip" data-v="300">300KB</button><button class="chip" data-v="450">450KB</button><button class="chip" data-v="1000">1MB</button><button class="chip" data-v="2000">2MB</button>
           </div>
           <div class="hint">會自動找出符合大小的最高畫質。</div>
+        </div>
+        <div id="pctBox">
+          <div class="row"><span class="unit">每張縮小</span><input type="number" id="pct" min="5" max="95" step="5"><span class="unit">%</span></div>
+          <div class="chips" id="pctChips"><button class="chip" data-v="20">20%</button><button class="chip" data-v="30">30%</button><button class="chip" data-v="50">50%</button><button class="chip" data-v="70">70%</button></div>
+          <div class="hint">跟原檔比，檔案變小幾 %。會自動找出符合的最高畫質。</div>
         </div>
         <div id="qualityBox">
           <div class="row"><input type="range" id="q" min="10" max="100" step="1"><span id="qV" class="val">80</span></div>
@@ -1236,7 +1252,8 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
     <input type="file" id="pdfFile" accept="application/pdf,.pdf" multiple hidden>
     <div class="pdfbar" id="pdfBar" hidden>
       <span class="unit">壓縮程度</span>
-      <div class="seg" data-pdfq><button data-v="high" type="button">清晰</button><button data-v="std" type="button">標準</button><button data-v="min" type="button">最小</button></div>
+      <div class="seg" data-pdfq><button data-v="high" type="button">清晰</button><button data-v="std" type="button">標準</button><button data-v="min" type="button">最小</button><button data-v="pct" type="button">自訂 %</button></div>
+      <span class="pdfpct" id="pdfPctRow" hidden><span class="unit">縮小</span><input type="number" id="pdfPct" min="5" max="95" step="5" value="50" aria-label="PDF 縮小幾 %"><span class="unit">%</span></span>
       <span class="sp"></span>
       <button class="btn ghost" id="pdfClear" type="button">清空</button>
       <button class="btn pri" id="pdfAll" type="button" hidden>全部下載</button>
@@ -1363,7 +1380,7 @@ $$('[data-ic]').forEach(e=>{e.innerHTML=IC[e.dataset.ic]||''});
 
 /* ---------- 設定 ---------- */
 const DEF={sizeMode:'none',fw:1000,fh:1000,fit:'contain',trim:false,pad:0,maxEdge:1600,
-  fmt:'jpeg',bg:'#ffffff',alpha:true,mode:'limit',kb:450,q:85,
+  fmt:'jpeg',bg:'#ffffff',alpha:true,mode:'limit',kb:450,pct:30,q:85,
   naming:'keep',suffix:'_1000',prefix:'商品',seqStart:1,
   layout:'2h',cw:1000,ch:1000,gap:10,margin:10,cbg:'#ffffff',cfit:'cover',tab:'batch',
   frameOn:false,logoOn:false,logoPos:'br',logoSize:20,logoOp:100,logoMargin:3,
@@ -1778,12 +1795,12 @@ function outMime(origType){
 function needFill(mime){return mime==='image/jpeg'||!S.alpha}
 
 // 依「壓縮方式」編碼；fixed=true 表示尺寸不可再縮
-async function encode(canvas,mime,fixed){
+async function encode(canvas,mime,fixed,limitBytes){
   if(S.mode==='quality'){
     const b=await toBlob(canvas,mime,mime==='image/png'?undefined:S.q/100);
     return{blob:b,cv:canvas,q:mime==='image/png'?null:S.q};
   }
-  const limit=S.kb*1024;let cv=canvas,shrunk=false;
+  const limit=limitBytes??S.kb*1024;let cv=canvas,shrunk=false;
   for(let round=0;round<12;round++){
     if(mime==='image/png'){
       const b=await toBlob(cv,mime);
@@ -1792,7 +1809,7 @@ async function encode(canvas,mime,fixed){
     }else{
       const top=await toBlob(cv,mime,.92);
       if(top.size<=limit)return{blob:top,cv,q:92,shrunk};
-      let lo=fixed?.08:.5,hi=.92;
+      let lo=S.mode==='pct'?.5:fixed?.08:.5,hi=.92;
       const low=await toBlob(cv,mime,lo);
       if(low.size<=limit){
         let best={b:low,q:lo};
@@ -1832,7 +1849,8 @@ async function processFile(file,orig,adj,edit){
   drawPlaced(ctx,bmp,box,dst,{x:0,y:0,w:W,h:H});
   applyOverlays(ctx,W,H);
   // 固定尺寸、尺寸不變：都不可以為了壓大小偷偷縮圖，只能降畫質
-  const r=await encode(c,mime,fixedMode||S.sizeMode==='none');
+  const r=await encode(c,mime,fixedMode||S.sizeMode==='none',S.mode==='pct'?Math.max(1024,file.size*(1-S.pct/100)):S.kb*1024);
+  if(S.mode==='pct')r.pctGot=Math.round((1-r.blob.size/file.size)*100);
   r.mime=mime;r.w=r.cv.width;r.h=r.cv.height;r.sw=box.w;r.sh=box.h;  // 不改尺寸、同格式，壓完反而變大 → 保留原檔
   const untouched=!edit&&!S.cutOn&&(S.sizeMode==='none'||(S.sizeMode==='max'&&W===bmp.width&&H===bmp.height));
   if(untouched&&!overlaysOn()&&mime===file.type&&r.blob.size>=file.size&&(S.mode==='quality'||file.size<=S.kb*1024)){
@@ -1843,7 +1861,7 @@ async function processFile(file,orig,adj,edit){
 }
 
 /* ---------- 批次清單（卡片）---------- */
-let items=[],uid=0,runToken=0;
+let items=[],uid=0,runToken=0,zipWaiting=false;
 const listEl=$('#list');
 
 async function loadBitmap(file){return await createImageBitmap(file)}
@@ -1937,6 +1955,7 @@ function paintItem(it,el=$('#it'+it.id)){
   else if(pct>0)b+=`<span class="bd save">省 ${pct}%</span>`;
   else if(pct<0)b+='<span class="bd info">檔案變大</span>';
   if(S.mode==='limit')b+=r.over?`<span class="bd warn">超過 ${S.kb}KB</span>`:`<span class="bd ok">✓ ${S.kb}KB 以下</span>`;
+  else if(S.mode==='pct')b+=r.over?`<span class="bd warn">最多縮小 ${Math.max(0,r.pctGot)}%</span>`:`<span class="bd ok">✓ 縮小 ${S.pct}%</span>`;
   if(r.q&&!r.kept)b+=r.q<50?`<span class="bd warn">品質 ${r.q}，畫質偏低</span>`:`<span class="bd info">品質 ${r.q}</span>`;
   if(it.adj&&S.sizeMode==='fixed')b+='<span class="bd info">已手動調整</span>';
   if(it.edit)b+=`<span class="bd info">${editLabel(it.edit)}</span>`;
@@ -2004,7 +2023,8 @@ function renderSum(){
   $('#stErrWrap').hidden=!errN;$('#stErr').textContent=errN+' 張';
   $('#busy').hidden=!busyN;$('#busyT').textContent=`處理中 ${valid.length-busyN}/${valid.length}`;
   $('#prog').hidden=!busyN;$('#progBar').style.width=(valid.length?(valid.length-busyN)/valid.length*100:100)+'%';
-  $('#pdfBtn').disabled=$('#zipBtn').disabled=$('#dirBtn').disabled=!done.length||!!busyN;
+  $('#pdfBtn').disabled=$('#dirBtn').disabled=!done.length||!!busyN;
+  $('#zipBtn').disabled=!valid.length||zipWaiting;
   $('#zipT').textContent=done.length===1?'下載':`打包下載（${done.length} 張）`;
 }
 let debT;
@@ -2059,7 +2079,12 @@ async function batchEntries(){
   }
   return entries;
 }
+const isBusy=()=>items.some(i=>i.status==='run'||i.status==='wait');
 $('#zipBtn').onclick=async()=>{
+  if(isBusy()){
+    zipWaiting=true;renderSum();toast('處理完會自動下載');
+    try{while(isBusy())await new Promise(r=>setTimeout(r,150))}finally{zipWaiting=false;renderSum()}
+  }
   const done=items.filter(i=>i.res&&i.status!=='err');
   if(!done.length)return;
   // 只有一張就直接下載，不用打包
@@ -2580,7 +2605,7 @@ const IDB={
   async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
   async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=tx.onabort=()=>rej(tx.error)})},
 };
-const PRESET_KEYS=['sizeMode','fw','fh','fit','trim','pad','maxEdge','fmt','bg','alpha','mode','kb','q','naming','suffix','prefix','seqStart',
+const PRESET_KEYS=['sizeMode','fw','fh','fit','trim','pad','maxEdge','fmt','bg','alpha','mode','kb','pct','q','naming','suffix','prefix','seqStart',
   'cutOn','cutTol','cutSoft','cutHoles','cutShadow','frameOn','logoOn','logoPos','logoSize','logoOp','logoMargin','labelOn','labelText','labelPos','labelShape','labelBg','labelColor','labelSize','labelMargin'];
 let myPresets=[],myUrls=[];
 const pickSettings=()=>Object.fromEntries(PRESET_KEYS.map(k=>[k,S[k]]));
@@ -2662,7 +2687,7 @@ $('#myName').addEventListener('input',()=>{$('#myErr').hidden=true});
 
 // 匯出／匯入：備份檔是 JSON，框和 Logo 以 dataURL 內嵌，換電腦也能還原
 const POS9=['tl','tc','tr','ml','mc','mr','bl','bc','br'];
-const ENUMS={sizeMode:['fixed','max','none'],fit:['contain','cover'],fmt:['jpeg','png','webp','keep'],mode:['limit','quality'],
+const ENUMS={sizeMode:['fixed','max','none'],fit:['contain','cover'],fmt:['jpeg','png','webp','keep'],mode:['limit','pct','quality'],
   naming:['keep','suffix','seq'],labelShape:['pill','rect','circle'],logoPos:POS9,labelPos:POS9,cutShadow:['keep','soft','remove']};
 const IMG_DATA=/^data:image\/(png|jpeg|webp);base64,/;
 // 只收認得的欄位、型別要對，避免壞掉的備份檔把工具弄亂
@@ -2725,8 +2750,8 @@ const PRESETS={
   cutwhite:{sizeMode:'fixed',fw:1000,fh:1000,fit:'contain',trim:true,pad:5,fmt:'png',bg:'#ffffff',mode:'quality',q:92,cutOn:true},
 };
 const PRESET_NAMES={compress:'壓縮圖檔',png2jpg:'PNG 轉 JPG',shrink:'大圖縮小',product:'置中補白・調整比例',cutwhite:'去背成透明 PNG'};
-const presetOn=k=>Object.entries(PRESETS[k]).every(([key,v])=>S[key]===v);
-$$('.preset[data-preset]').forEach(b=>b.onclick=()=>{if(items.length)clearItems();S.tab='batch';S.cutHoles=false;Object.assign(S,PRESETS[b.dataset.preset]);if(S.cutOn)S.open.cut=true;if(S.sizeMode==='fixed'&&!S.cutOn)S.open.size=true;save();syncUI();rerun();toast('已套用：'+PRESET_NAMES[b.dataset.preset])});
+const presetOn=k=>Object.entries(PRESETS[k]).every(([key,v])=>S[key]===v||(key==='mode'&&v==='limit'&&S.mode==='pct')||(key==='kb'&&S.mode==='pct'));
+$$('.preset[data-preset]').forEach(b=>b.onclick=()=>{if(items.length)clearItems();S.tab='batch';S.cutHoles=false;const keepPct=S.mode==='pct';Object.assign(S,PRESETS[b.dataset.preset]);if(keepPct&&S.mode==='limit')S.mode='pct';if(S.cutOn)S.open.cut=true;if(S.sizeMode==='fixed'&&!S.cutOn)S.open.size=true;save();syncUI();rerun();toast('已套用：'+PRESET_NAMES[b.dataset.preset])});
 
 $$('.sec').forEach(sec=>sec.querySelector('.sec-hd').addEventListener('click',()=>{const k=sec.dataset.sec;S.open[k]=!S.open[k];save();syncUI()}));
 $$('.seg[data-k]').forEach(seg=>seg.onclick=e=>{
@@ -2738,13 +2763,16 @@ $$('.seg[data-k]').forEach(seg=>seg.onclick=e=>{
 });
 function bindNum(id,key,{min,max,onChange}){
   const el=$('#'+id);
-  el.addEventListener('change',()=>{let v=Math.round(+el.value);if(!isFinite(v))v=DEF[key];v=Math.max(min,Math.min(max,v));S[key]=v;save();syncUI();onChange()});
+  el.addEventListener('change',()=>{let v=Math.round(+el.value);if(!isFinite(v))v=DEF[key];v=Math.max(min,Math.min(max,v));if(v===S[key]){el.value=v;return}S[key]=v;save();syncUI();onChange()});
 }
 bindNum('fw','fw',{min:16,max:8000,onChange:rerun});
 bindNum('fh','fh',{min:16,max:8000,onChange:rerun});
 bindNum('maxEdge','maxEdge',{min:16,max:8000,onChange:rerun});
 bindNum('kb','kb',{min:10,max:20000,onChange:()=>{rerun()}});
 bindNum('kbQuick','kb',{min:10,max:20000,onChange:()=>{rerun()}});
+bindNum('pct','pct',{min:5,max:95,onChange:()=>{rerun()}});
+bindNum('pctQuick','pct',{min:5,max:95,onChange:()=>{rerun()}});
+$$('#pctChips .chip').forEach(c=>c.onclick=()=>{S.pct=+c.dataset.v;save();syncUI();rerun()});
 bindNum('seqStart','seqStart',{min:0,max:99999,onChange:renderAll});
 bindNum('cw','cw',{min:100,max:8000,onChange:renderCollage});
 bindNum('ch','ch',{min:100,max:8000,onChange:renderCollage});
@@ -2790,7 +2818,7 @@ $('#mine .lbl').onclick=()=>$('#mine').classList.toggle('closed');
 $$('.sec[data-sec=preset] .presets:not(#myList) .preset').forEach(b=>{const t=b.querySelector('.pt>span');if(t)b.title=t.textContent.replace(/ /g,' ')});
 /* ---------- 壓縮 PDF：每頁畫成圖片、壓成 JPG，再組回 PDF（pdf.js 第一次用到才載入） ---------- */
 const PDFQ={high:{dpi:150,q:.8},std:{dpi:120,q:.66},min:{dpi:100,q:.5}};
-let pdfQ='std',pdfLib=null,pdfItems=[],pdfBusy=false;
+let pdfQ='std',pdfPct=50,pdfLib=null,pdfItems=[],pdfBusy=false;
 async function loadPdfJs(){
   if(pdfLib)return pdfLib;
   const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
@@ -2802,24 +2830,40 @@ async function loadPdfJs(){
   return pdfLib=lib;
 }
 const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+// 自訂 %：每頁只畫一次，從最清楚到最小逐級壓，挑「總大小符合目標」裡最清楚的那一級
+const PDF_LADDER=[[150,.85],[150,.75],[135,.7],[120,.66],[110,.6],[100,.5],[90,.45],[80,.4],[72,.35],[60,.3]];
 async function compressPdf(it){
   const lib=await loadPdfJs();
   const doc=await lib.getDocument({data:new Uint8Array(await it.file.arrayBuffer())}).promise;
-  const o=PDFQ[it.q],imgs=[];
+  const pct=it.q==='pct',steps=pct?PDF_LADDER:[[PDFQ[it.q].dpi,PDFQ[it.q].q]],maxDpi=steps[0][0];
+  const pages=[];
   try{
     for(let i=1;i<=doc.numPages;i++){
       if(it.removed)break;
-      const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:o.dpi/72});
+      const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:maxDpi/72});
       const c=document.createElement('canvas');c.width=Math.max(1,Math.round(vp.width));c.height=Math.max(1,Math.round(vp.height));
       const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
       await pg.render({canvasContext:x,viewport:vp}).promise;
-      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',o.q));
-      imgs.push({w:c.width,h:c.height,pw:v1.width,ph:v1.height,data:new Uint8Array(await b.arrayBuffer())});
+      const vers=[];
+      for(const [dpi,q] of steps){
+        let src=c;
+        if(dpi<maxDpi){src=document.createElement('canvas');src.width=Math.max(1,Math.round(c.width*dpi/maxDpi));src.height=Math.max(1,Math.round(c.height*dpi/maxDpi));const sx=src.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(c,0,0,src.width,src.height)}
+        const bl=await new Promise(r=>src.toBlob(r,'image/jpeg',q));
+        vers.push({w:src.width,h:src.height,pw:v1.width,ph:v1.height,data:new Uint8Array(await bl.arrayBuffer())});
+        if(src!==c)src.width=src.height=0;
+      }
+      pages.push(vers);
       c.width=c.height=0;pg.cleanup();
       it.prog=i/doc.numPages;it.pages=doc.numPages;if(!it.removed)paintPdf(it);
     }
   }finally{doc.destroy()}
-  return buildPdf(imgs,{size:'fit',orient:'auto',margin:'0'});
+  let k=0;it.short=false;
+  if(pct){
+    const target=it.file.size*(1-it.pct/100),est=s=>pages.reduce((t,v)=>t+v[s].data.length+400,1000);
+    k=steps.findIndex((_,s)=>est(s)<=target);
+    if(k<0){k=steps.length-1;it.short=true}
+  }
+  return buildPdf(pages.map(v=>v[k]),{size:'fit',orient:'auto',margin:'0'});
 }
 function paintPdf(it){
   if(!it.el){
@@ -2829,7 +2873,7 @@ function paintPdf(it){
     it.el.querySelector('[data-a=dl]').onclick=()=>{if(it.out)download(it.out,pdfOutName(it))};
     it.el.querySelector('[data-a=rm]').onclick=()=>{pdfItems=pdfItems.filter(x=>x!==it);it.el.remove();it.removed=true;syncPdfBar()};
   }
-  const st=it.status==='run'?`處理中 ${Math.round((it.prog||0)*100)}%`:it.status==='err'?'無法處理：'+it.err:it.status==='done'?(it.kept?`${it.pages} 頁 · 原檔已經很小，保留原檔`:`${it.pages} 頁 · 省 ${Math.min(99,Math.round((1-it.out.size/it.file.size)*100))}%`):'等待中';
+  const st=it.status==='run'?`處理中 ${Math.round((it.prog||0)*100)}%`:it.status==='err'?'無法處理：'+it.err:it.status==='done'?(it.kept?`${it.pages} 頁 · 原檔已經很小，保留原檔`:`${it.pages} 頁 · ${it.short?'最多只能縮小':'省'} ${Math.min(99,Math.round((1-it.out.size/it.file.size)*100))}%`):'等待中';
   it.el.querySelector('.pz').innerHTML=fmtSize(it.file.size)+(it.out&&!it.kept?' → <b>'+fmtSize(it.out.size)+'</b>':'');
   const ps=it.el.querySelector('.ps');ps.textContent=st;ps.className='ps '+it.status;
   it.el.querySelector('[data-a=dl]').disabled=it.status!=='done';
@@ -2847,11 +2891,11 @@ async function runPdf(){
   try{
     let it;
     while((it=pdfItems.find(i=>i.status==='wait'))){
-      it.status='run';it.prog=0;it.q=pdfQ;paintPdf(it);
+      it.status='run';it.prog=0;it.q=pdfQ;it.pct=pdfPct;paintPdf(it);
       try{
         const out=await compressPdf(it);
         if(it.removed)continue;
-        if(it.q!==pdfQ){it.status='wait';continue}
+        if(it.q!==pdfQ||(pdfQ==='pct'&&it.pct!==pdfPct)){it.status='wait';continue}
         it.kept=out.size>=it.file.size;it.out=it.kept?it.file:out;it.status='done';
       }catch(e){it.status='err';it.err=(e&&e.name==='PasswordException')?'有密碼保護的 PDF 無法壓縮':(e?.message||String(e))}
       if(!it.removed)paintPdf(it);
@@ -2874,7 +2918,10 @@ $('#pdfFile').onchange=e=>{pdfAdd(e.target.files);e.target.value=''};
 ['dragleave','drop'].forEach(t=>$('#pdfDrop').addEventListener(t,()=>$('#pdfDrop').classList.remove('over')));
 $('#pdfDrop').addEventListener('drop',async e=>{if(!isFileDrag(e))return;e.preventDefault();pdfAdd(await filesFromDT(e.dataTransfer))});
 $$('.seg[data-pdfq]').forEach(sg=>sg.onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===pdfQ)return;pdfQ=b.dataset.v;syncPdfQ();pdfItems.forEach(i=>{if(i.status!=='run'){i.status='wait';i.out=null;i.kept=false;paintPdf(i)}});runPdf()});
-function syncPdfQ(){$$('.seg[data-pdfq] button').forEach(b=>b.classList.toggle('on',b.dataset.v===pdfQ))}
+function syncPdfQ(){$$('.seg[data-pdfq] button').forEach(b=>b.classList.toggle('on',b.dataset.v===pdfQ));$('#pdfPctRow').hidden=pdfQ!=='pct';$('#pdfPct').value=pdfPct}
+function redoPdf(){pdfItems.forEach(i=>{if(i.status!=='run'){i.status='wait';i.out=null;i.kept=false;paintPdf(i)}});runPdf()}
+let pdfPctT;$('#pdfPct').addEventListener('input',e=>{const v=Math.round(+e.target.value);if(!(v>=5&&v<=95))return;pdfPct=v;clearTimeout(pdfPctT);pdfPctT=setTimeout(redoPdf,600)});
+$('#pdfPct').addEventListener('change',e=>{const v=Math.min(95,Math.max(5,Math.round(+e.target.value)||50));e.target.value=v;if(v!==pdfPct){pdfPct=v;redoPdf()}});
 syncPdfQ();
 $('#pdfClear').onclick=()=>{pdfItems.forEach(i=>{i.removed=true;i.el?.remove()});pdfItems=[];syncPdfBar()};
 $('#pdfAll').onclick=async()=>{
@@ -2913,11 +2960,12 @@ function syncUI(){
   if(S.tab==='pdf')$$('.sec[data-sec]').forEach(s=>{if(s.dataset.sec!=='preset')s.hidden=true});
   $('#fixedBox').hidden=S.sizeMode!=='fixed';$('#maxBox').hidden=S.sizeMode!=='max';
   $('#containBox').hidden=S.fit!=='contain';
-  $('#limitBox').hidden=S.mode!=='limit';$('#qualityBox').hidden=S.mode!=='quality';
+  $('#limitBox').hidden=S.mode!=='limit';$('#qualityBox').hidden=S.mode!=='quality';$('#pctBox').hidden=S.mode!=='pct';
   $('#suffixRow').hidden=S.naming!=='suffix';$('#seqRow').hidden=S.naming!=='seq';
   $('#alphaRow').hidden=S.fmt==='jpeg';
   $('#bgRow').hidden=S.fmt!=='jpeg'&&S.fmt!=='keep'&&S.alpha;
-  for(const k of['fw','fh','maxEdge','kb','seqStart','cw','ch'])$('#'+k).value=S[k];
+  for(const k of['fw','fh','maxEdge','kb','pct','seqStart','cw','ch'])$('#'+k).value=S[k];
+  $$('#pctChips .chip').forEach(c=>c.classList.toggle('on',+c.dataset.v===S.pct));
   for(const [k,u] of [['pad','%'],['q',''],['gap','px'],['margin','px'],['logoSize','%'],['logoOp','%'],['logoMargin','%'],['labelSize','%'],['labelMargin','%'],['cutTol','']]){$('#'+k).value=S[k];$('#'+k+'V').textContent=S[k]+u}
   $('#trim').checked=S.trim;$('#alpha').checked=S.alpha;$('#bg').value=S.bg;$('#cbg').value=S.cbg;
   $('#suffix').value=S.suffix;$('#prefix').value=S.prefix;
@@ -2947,9 +2995,10 @@ function syncUI(){
   $('#sum-canvas').textContent=`${S.cw}×${S.ch}`;
   const ex=[S.frameOn&&'框',S.logoOn&&'Logo',S.labelOn&&'標籤'].filter(Boolean);
   $('#sum-extras').textContent=ex.length?ex.join(' · '):'未使用';
-  $('#sum-output').textContent=`${FMT_NAME[S.fmt]} · ${S.mode==='limit'?kbTxt(S.kb)+' 內':'品質 '+S.q}`;
+  $('#sum-output').textContent=`${FMT_NAME[S.fmt]} · ${S.mode==='limit'?kbTxt(S.kb)+' 內':S.mode==='pct'?'縮小 '+S.pct+'%':'品質 '+S.q}`;
   $('#sum-naming').textContent={keep:'維持原名',suffix:'加後綴',seq:'流水號'}[S.naming];
-  $('#kbQuick').value=S.kb;$('#kbqRow').hidden=!inBatch||S.mode!=='limit';
+  $('#kbQuick').value=S.kb;$('#pctQuick').value=S.pct;
+  $('#kbqWrap').hidden=!inBatch||S.mode==='quality';$('#kbqRow').hidden=S.mode!=='limit';$('#pctqRow').hidden=$('#pctHint').hidden=S.mode!=='pct';
   renderPlan();
   syncNameEx();
 }
@@ -2959,7 +3008,7 @@ function renderPlan(){
   if(S.cutOn)st.push('去背');
   if(S.frameOn)st.push('套框');if(S.logoOn)st.push('加 Logo');if(S.labelOn&&S.labelText.trim())st.push('加標籤');
   st.push(S.fmt==='keep'?'維持原格式':'轉成 '+FMT_NAME[S.fmt]);
-  st.push(S.mode==='limit'?`壓到 ${kbTxt(S.kb)} 內`:`品質 ${S.q}`);
+  st.push(S.mode==='limit'?`壓到 ${kbTxt(S.kb)} 內`:S.mode==='pct'?`縮小 ${S.pct}%`:`品質 ${S.q}`);
   $('#plan').innerHTML='<span class="pl">每張圖會：</span>'+st.map(s=>`<span class="st"><b>${esc(s)}</b></span>`).join('<span class="ar">→</span>');
 }
 buildLayoutBtns();syncUI();renderCollage();loadPresets();restoreAssets();
