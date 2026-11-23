@@ -1380,7 +1380,7 @@ $$('[data-ic]').forEach(e=>{e.innerHTML=IC[e.dataset.ic]||''});
 
 /* ---------- 設定 ---------- */
 const DEF={sizeMode:'none',fw:1000,fh:1000,fit:'contain',trim:false,pad:0,maxEdge:1600,
-  fmt:'jpeg',bg:'#ffffff',alpha:true,mode:'limit',kb:450,pct:30,q:85,
+  fmt:'jpeg',bg:'#ffffff',alpha:true,mode:'pct',kb:450,pct:30,q:85,
   naming:'keep',suffix:'_1000',prefix:'商品',seqStart:1,
   layout:'2h',cw:1000,ch:1000,gap:10,margin:10,cbg:'#ffffff',cfit:'cover',tab:'batch',
   frameOn:false,logoOn:false,logoPos:'br',logoSize:20,logoOp:100,logoMargin:3,
@@ -2827,14 +2827,14 @@ $('#myImportIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)i
 // 只改格式／大小的任務：一併關掉去背、框、Logo、標籤，免得轉出來被加了東西
 const PLAIN={cutOn:false,frameOn:false,logoOn:false,labelOn:false};
 const PRESETS={
-  compress:{sizeMode:'none',fmt:'keep',bg:'#ffffff',mode:'limit',...PLAIN},
+  compress:{sizeMode:'none',fmt:'keep',bg:'#ffffff',mode:'pct',...PLAIN},
   png2jpg:{sizeMode:'none',fmt:'jpeg',bg:'#ffffff',mode:'quality',q:92,...PLAIN},
   shrink:{sizeMode:'max',maxEdge:1600,fmt:'jpeg',bg:'#ffffff',mode:'limit',...PLAIN},
   product:{sizeMode:'fixed',fw:1000,fh:1000,fit:'contain',trim:false,pad:0,fmt:'jpeg',bg:'#ffffff',mode:'limit',cutOn:false},
   cutwhite:{sizeMode:'fixed',fw:1000,fh:1000,fit:'contain',trim:true,pad:5,fmt:'png',bg:'#ffffff',mode:'quality',q:92,cutOn:true},
 };
 const PRESET_NAMES={compress:'壓縮圖檔',png2jpg:'PNG 轉 JPG',shrink:'大圖縮小',product:'置中補白・調整比例',cutwhite:'去背成透明 PNG'};
-const presetOn=k=>Object.entries(PRESETS[k]).every(([key,v])=>S[key]===v||(key==='mode'&&v==='limit'&&S.mode==='pct')||(key==='kb'&&S.mode==='pct'));
+const presetOn=k=>Object.entries(PRESETS[k]).every(([key,v])=>S[key]===v||(key==='mode'&&(v==='limit'||v==='pct')&&(S.mode==='limit'||S.mode==='pct'))||(key==='kb'&&S.mode==='pct'));
 $$('.preset[data-preset]').forEach(b=>b.onclick=()=>{if(items.length)clearItems();S.tab='batch';S.cutHoles=false;const keepPct=S.mode==='pct';Object.assign(S,PRESETS[b.dataset.preset]);if(keepPct&&S.mode==='limit')S.mode='pct';if(S.cutOn)S.open.cut=true;if(S.sizeMode==='fixed'&&!S.cutOn)S.open.size=true;save();syncUI();rerun();toast('已套用：'+PRESET_NAMES[b.dataset.preset])});
 
 $$('.sec').forEach(sec=>sec.querySelector('.sec-hd').addEventListener('click',()=>{const k=sec.dataset.sec;S.open[k]=!S.open[k];save();syncUI()}));
